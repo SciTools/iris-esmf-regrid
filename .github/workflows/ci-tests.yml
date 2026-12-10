@@ -65,13 +65,21 @@ jobs:
         run: |
           pip install nox!=2025.05.01
 
+      # Nox sessions rely on Conda.
+      - uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb
+        with:
+          miniforge-version: latest
+          channels: conda-forge
+          auto-update-conda: false
+
       - name: Cache environment directories
         id: cache-env-dir
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # zizmor: ignore[cache-poisoning]
         with:
           path: |
             .nox
-            $CONDA/pkgs
+            # Path chosen by setup-miniconda.
+            ~/conda_pkgs_dir
           key: ${{ runner.os }}-${{ hashFiles('requirements/locks/') }}-${{ env.ENV_CACHE_BUILD }}-${{ env.IRIS_SOURCE }}-${{ matrix.python-version }}
 
       - name: Cache test data directory
