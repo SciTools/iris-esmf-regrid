@@ -257,7 +257,12 @@ class MinimalRegridder:
         flat_src = self._array_to_matrix(ma.filled(src_array, 0.0))
         flat_tgt = weight_matrix @ flat_src
 
-        src_inverted_mask = self._array_to_matrix(~ma.getmaskarray(src_array))
+        if flat_src.shape[1] > 1 and ma.getmask(src_array) is ma.nomask:
+            # All slices have the same coverage. One column broadcasts over
+            # the non-horizontal dimensions when the weights are applied.
+            src_inverted_mask = np.ones((self.src_size, 1), dtype=bool)
+        else:
+            src_inverted_mask = self._array_to_matrix(~ma.getmaskarray(src_array))
         weight_sums = weight_matrix @ src_inverted_mask
         return weight_sums, flat_tgt, extra_shape
 
@@ -273,7 +278,10 @@ class MinimalRegridder:
         # errors.
         mdtol = max(mdtol, 1e-8)
         tgt_mask = tgt_weights > 1 - mdtol
-        normalisations = np.ones_like(tgt_data)
+        if tgt_weights.shape == tgt_data.shape:
+            normalisations = np.ones_like(tgt_data)
+        else:
+            normalisations = np.ones_like(tgt_data[:, :1])
         if self.method != Constants.Method.NEAREST:
             masked_weight_sums = tgt_weights * tgt_mask
             if norm_type == Constants.NormType.FRACAREA:

@@ -158,6 +158,30 @@ def test_Regridder_regrid():
         _ = rg.regrid(src_masked, norm_type="INVALID")
 
 
+@pytest.mark.parametrize("norm_type", ["fracarea", "dstarea"])
+def test_unmasked_stack_with_partial_coverage(norm_type):
+    """Use each target cell's coverage for every level, including unmapped cells."""
+    src_grid = GridInfo(*make_grid_args(2, 3))
+    tgt_grid = GridInfo(*make_grid_args(3, 2))
+    # One uncovered cell, one half-covered cell, and four fully covered cells.
+    weights = scipy.sparse.diags([0, 0.5, 1, 1, 1, 1], format="csr")
+    regridder = Regridder(src_grid, tgt_grid, precomputed_weights=weights)
+    data = np.arange(24, dtype=np.float32).reshape(4, 3, 2)
+
+    for mdtol in (0.25, 1):
+        result = regridder.regrid(data, norm_type=norm_type, mdtol=mdtol)
+        expected = ma.stack(
+            [
+                regridder.regrid(level, norm_type=norm_type, mdtol=mdtol)
+                for level in data
+            ]
+        )
+        np.testing.assert_array_equal(result.data, expected.data)
+        np.testing.assert_array_equal(
+            ma.getmaskarray(result), ma.getmaskarray(expected)
+        )
+
+
 def test_Regridder_init_small():
     """Simplified test for :meth:`~esmf_regrid.esmf_regridder.Regridder.regrid`.
 
