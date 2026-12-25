@@ -44,7 +44,7 @@ jobs:
         run: nox --session update_lockfiles
 
       - name: generate token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e
         id: generate-token
         with:
           app-id: ${{ secrets.AUTH_APP_ID }}
@@ -53,7 +53,7 @@ jobs:
           permission-pull-requests: write
 
       - name: create pull request
-        uses: peter-evans/create-pull-request@3ffccacd46053766916f087ce41d627c0b8cf2d1
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03
         with:
           token: ${{ steps.generate-token.outputs.token }}
           commit-message: Updated environment lockfiles
